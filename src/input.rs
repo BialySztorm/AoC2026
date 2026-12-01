@@ -12,7 +12,9 @@ pub fn read_example(day: u8) -> String {
 }
 
 fn read(path: PathBuf) -> String {
-    fs::read_to_string(&path).unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()))
+    let content = fs::read_to_string(&path)
+        .unwrap_or_else(|e| panic!("failed to read {}: {e}", path.display()));
+    content.trim_start_matches('\u{feff}').to_string()
 }
 
 fn input_path(day: u8) -> PathBuf {

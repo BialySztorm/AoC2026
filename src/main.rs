@@ -5,41 +5,70 @@ mod utils;
 
 use days::*;
 
+#[derive(Clone, Copy)]
+enum Dataset {
+    Real,
+    Example,
+}
+
+impl Dataset {
+    fn label(self) -> &'static str {
+        match self {
+            Dataset::Real => "real",
+            Dataset::Example => "example",
+        }
+    }
+
+    fn load(self, day: u8) -> String {
+        match self {
+            Dataset::Real => input::read_input(day),
+            Dataset::Example => input::read_example(day),
+        }
+    }
+}
+
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
 
-    let example = if let Some(pos) = args.iter().position(|a| a == "--example" || a == "-e") {
+    let dataset = if let Some(pos) = args.iter().position(|a| a == "--example" || a == "-e") {
         args.remove(pos);
-        true
+        Some(Dataset::Example)
+    } else if let Some(pos) = args.iter().position(|a| a == "--real" || a == "-r") {
+        args.remove(pos);
+        Some(Dataset::Real)
     } else {
-        false
+        None
     };
 
     let mut args = args.into_iter();
 
     let day: u8 = args
         .next()
-        .expect("usage: cargo run -- <day> [part] [--example]")
+        .expect("usage: cargo run -- <day> [part] [--example|--real]")
         .parse()
         .expect("day must be a number between 1 and 25");
 
     let part: Option<u8> = args.next().map(|s| s.parse().expect("part must be 1 or 2"));
-
-    let data = if example {
-        input::read_example(day)
-    } else {
-        input::read_input(day)
-    };
 
     let parts: &[u8] = match part {
         Some(p) => &[p],
         None => &[1, 2],
     };
 
-    for &part in parts {
-        let answer = solve(day, part, &data);
-        println!("Day {day} part {part}: {answer}");
-        output::write_answer(day, part, &answer);
+    let datasets: &[Dataset] = match dataset {
+        Some(d) => &[d],
+        None => &[Dataset::Example, Dataset::Real],
+    };
+
+    for &dataset in datasets {
+        let data = dataset.load(day);
+        for &part in parts {
+            let answer = solve(day, part, &data);
+            println!("Day {day} part {part} ({}): {answer}", dataset.label());
+            if matches!(dataset, Dataset::Real) {
+                output::write_answer(day, part, &answer);
+            }
+        }
     }
 }
 
