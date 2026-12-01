@@ -6,17 +6,30 @@ mod utils;
 use days::*;
 
 fn main() {
-    let day: u8 = std::env::args()
-        .nth(1)
-        .expect("usage: cargo run -- <day> [part]")
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+
+    let example = if let Some(pos) = args.iter().position(|a| a == "--example" || a == "-e") {
+        args.remove(pos);
+        true
+    } else {
+        false
+    };
+
+    let mut args = args.into_iter();
+
+    let day: u8 = args
+        .next()
+        .expect("usage: cargo run -- <day> [part] [--example]")
         .parse()
         .expect("day must be a number between 1 and 25");
 
-    let part: Option<u8> = std::env::args()
-        .nth(2)
-        .map(|s| s.parse().expect("part must be 1 or 2"));
+    let part: Option<u8> = args.next().map(|s| s.parse().expect("part must be 1 or 2"));
 
-    let data = input::read_input(day);
+    let data = if example {
+        input::read_example(day)
+    } else {
+        input::read_input(day)
+    };
 
     let parts: &[u8] = match part {
         Some(p) => &[p],
